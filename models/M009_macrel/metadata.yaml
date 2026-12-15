@@ -1,0 +1,62 @@
+# M009 Macrel — FAIReR step 7 metadata
+# Regenerate RDF:  python tools/make_metadata.py metadata.yaml
+# Ontology IDs verified 2026-12-15 against OLS4 (https://www.ebi.ac.uk/ols4).
+
+model:
+  id: M009
+  name: "Macrel AMP classifier"
+  description: "Random Forest (101 trees) that classifies a peptide sequence as antimicrobial (AMP) or not, from 22 physicochemical and composition features computed by the macrel package."
+  version: "macrel 1.6.1 (repo commit d2b35eb0e8aa9f57027408b6b72722a9e36f6d5e)"
+  licence: "MIT (code; LICENSE file read directly). Training/benchmark DATA has no single licence — see findings."
+  framework: "scikit-learn RandomForestClassifier (n_estimators=101, oob_score=True, random_state=12345)"
+  format: "shipped as ONNX (AMP.onnx.gz); the native scikit-learn object is not distributed"
+  repository: "https://github.com/BigDataBiology/macrel"
+
+publication:
+  doi: "10.7717/peerj.10555"
+  citation: "Santos-Junior CD, Pan S, Zhao X, Coelho LP. Macrel: antimicrobial peptide screening in genomes and metagenomes. PeerJ 2020;8:e10555"
+
+curation:
+  curators: [Nawal Babar, Washma Sajjad]
+  affiliation: "SINES, NUST"
+  date: "2026-12-15"
+  reproduction_status: "deviation"
+  reproduction_notes: "Table 1 cannot be reproduced from the distributed artifact by construction: the published figure substitutes out-of-bag predictions for the 90.9% of benchmark sequences that also occur in the training set, and a serialized ONNX graph carries no out-of-bag information. Path A (faithful retrain + OOB substitution, seed 12345) reproduces the authors' METHOD and lands at accuracy 0.9337 / MCC 0.8746 against published 0.95 / 0.90. Path B (shipped ONNX, plain inference) gives accuracy 0.9875 / MCC 0.9753 — HIGHER than published, because most of the benchmark is inside the model's own training set; this figure is inflated by overlap and is not a valid reproduction of Table 1. Findings: (1) Table 1 unreproducible from the shipped artifact by construction; (2) naive ONNX evaluation is inflated, not degraded; (3) the shipped ONNX file post-dates the paper by four years; (4) no pinned environment is recoverable from the Colab notebook; (5) Path A differs slightly between the Colab run and this pinned Docker run (0.9348 vs 0.9337) under a different scikit-learn version; (6) the benchmark test set is not distributed as FASTA by the authors and must otherwise be hand-extracted from two PDF supplements of a third party's paper."
+
+# --- DOME ---
+data:
+  source: "Train and benchmark FASTA from https://github.com/BigDataBiology/macrel2020benchmark commit 8af911517a16907ab930023c37ca54ddbc8b6ca6, path homology_effects/old_files/ (AMP.train.faa.gz sha256 8a233b53...359da3; AMP.test.faa.gz sha256 5ef4d00a...89c6ab)"
+  provenance: "Training set 3,268 AMPs / 165,138 non-AMPs, AmPEP-derived, as stated in the paper. Benchmark 920 AMPs / 920 non-AMPs from Xiao et al. (2013). Row counts match the paper exactly. The authors' own train/README.md states the benchmark must be extracted by hand from two PDF supplements of Xiao et al.; the files used here are a pre-extracted copy left in the authors' repository."
+  splits: "No clean train/test separation: 1,672 of 1,840 benchmark sequences (90.9%) also appear in the training set. The authors handle this by substituting out-of-bag predictions for overlapping sequences rather than by removing them."
+  preprocessing: "22 features per peptide (amino-acid group fractions, charge, pI, aliphatic index, instability index, Boman index, hydrophobicity, hydrophobic moment, solvent-accessibility and hydrogen-bonding group counts) computed by macrel.AMP_features.fasta_features"
+  redundancy_check: "Overlap between benchmark and training set measured directly and reported (90.9%); no sequence-identity clustering applied, matching the authors' own procedure"
+optimization:
+  algorithm: "Random Forest, 101 trees, out-of-bag scoring enabled"
+  hyperparameters: "n_estimators=101; random_state=12345; oob_score=True; decision threshold 0.5 on the AMP class probability"
+  seed: "12345"
+model_details:
+  input: "FASTA file of peptide sequences"
+  output: "AMP probability per sequence; probability > 0.5 predicts AMP"
+  interpretability: "Feature-based Random Forest over 22 named physicochemical features; individual trees are not published"
+evaluation:
+  test_set: "Xiao et al. (2013) benchmark, 920 AMP + 920 non-AMP, with 90.9% overlap into the training set"
+  metrics:
+    - {name: "Accuracy (Path A, retrain + OOB)", published: 0.95, reproduced: 0.9337}
+    - {name: "MCC (Path A, retrain + OOB)", published: 0.90, reproduced: 0.8746}
+    - {name: "Sensitivity (Path A, retrain + OOB)", published: 0.90, reproduced: 0.8696}
+    - {name: "Specificity (Path A, retrain + OOB)", published: 0.998, reproduced: 0.9978}
+    - {name: "Accuracy (Path B, shipped ONNX — inflated by overlap, not a valid reproduction)", published: 0.95, reproduced: 0.9875}
+    - {name: "MCC (Path B, shipped ONNX — inflated by overlap, not a valid reproduction)", published: 0.90, reproduced: 0.9753}
+
+annotations:
+  # ChEBI:25903 "peptide antibiotic" is the closest chemical-entity term, but the kit's
+  # make_metadata.py does not support a CHEBI prefix, so it is omitted rather than guessed.
+  edam_topic:     ["EDAM:topic_0078", "EDAM:topic_3474", "EDAM:topic_3174"]   # Proteins, Machine learning, Metagenomics
+  edam_operation: ["EDAM:operation_2995", "EDAM:operation_2479"]              # Sequence classification, Protein sequence analysis
+  edam_data:      []
+  edam_format:    ["EDAM:format_1929", "EDAM:format_3752"]                    # FASTA, CSV
+  go:             ["GO:0031640", "GO:0042742"]                                # killing of cells of another organism, defense response to bacterium
+  ncit:           ["NCIT:C123795"]                                            # Antimicrobial Peptide
+  uberon:         []
+  cl:             []
+  ncbitaxon:      []   # peptides pooled from many source organisms; no single taxon applies

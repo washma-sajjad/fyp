@@ -1,0 +1,66 @@
+{
+  "model_id": "M009",
+  "reproduction_status": "deviation",
+  "benchmark": "Xiao et al. (2013), 920 AMP + 920 non-AMP",
+  "n_train_amp": 3268,
+  "n_train_nonamp": 165138,
+  "n_test_amp": 920,
+  "n_test_nonamp": 920,
+  "n_features": 22,
+  "n_estimators": 101,
+  "random_state": 12345,
+  "n_test_overlapping_training": 1672,
+  "pct_test_overlapping_training": 90.9,
+
+  "published_table1": {
+    "Accuracy": 0.95,
+    "Sensitivity": 0.9,
+    "Specificity": 0.998,
+    "Precision": 0.998,
+    "MCC": 0.9
+  },
+
+  "path_A_retrain_with_oob": {
+    "_what": "Faithful retrain (seed 12345) with the authors' out-of-bag substitution for overlapping sequences. This is the only path that attempts Table 1's methodology.",
+    "Accuracy": 0.933695652173913,
+    "Sensitivity": 0.8695652173913043,
+    "Specificity": 0.9978260869565218,
+    "Precision": 0.9975062344139651,
+    "MCC": 0.8746152196215926
+  },
+
+  "path_A_colab_notebook": {
+    "_what": "Same code in the original Colab run, under an unrecorded scikit-learn version. Differs from the pinned Docker run above; see README finding 5.",
+    "Accuracy": 0.9348,
+    "Sensitivity": 0.8717,
+    "Specificity": 0.9978,
+    "Precision": 0.9975,
+    "MCC": 0.8766
+  },
+
+  "path_B_shipped_onnx": {
+    "_what": "Shipped AMP.onnx.gz, plain inference, no out-of-bag correction. INFLATED: 90.9% of the benchmark is inside this model's own training set, so these figures are not a valid reproduction of Table 1 and must not be reported as one.",
+    "_valid_reproduction_of_table1": false,
+    "Accuracy": 0.9875,
+    "Sensitivity": 0.975,
+    "Specificity": 1.0,
+    "Precision": 1.0,
+    "MCC": 0.9753
+  },
+
+  "example_check": {
+    "_what": "examples/pep8.faa scored by Path B, cross-checked against the authors' own `macrel peptides` CLI in the same container.",
+    "cli_agreement": "exact to printed precision (Query0 0.673, Query4 0.574, Query5 0.604)"
+  },
+
+  "environment": {
+    "python": "3.13.18",
+    "sklearn": "1.10.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "onnxruntime": "1.32.0",
+    "macrel": "1.6.1",
+    "platform": "linux/arm64 (Docker Desktop 29.10.1, Apple M5)"
+  },
+  "runtime_s": 19.2
+}

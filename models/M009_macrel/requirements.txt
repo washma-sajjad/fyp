@@ -1,0 +1,15 @@
+# Pinned versions for the M009 reproduction (Python 3.13).
+#
+# FINDING: these are NOT taken from the original Colab run. The M009 notebook never
+# ran `pip freeze` / `python --version` (kit step 1), so the exact Colab environment
+# is not recoverable from the notebook. These versions were resolved and verified
+# locally on 2026-12-15 (linux/arm64, python:3.13-slim). See README finding 4.
+macrel==1.6.1
+scikit-learn==1.10.0
+onnxruntime==1.32.0
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+pyrodigal==3.7.1
