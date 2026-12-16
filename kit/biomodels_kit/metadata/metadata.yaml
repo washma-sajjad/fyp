@@ -58,3 +58,4 @@ annotations:
   uberon:         []                        # anatomy, if relevant
   cl:             []                        # cell type, if relevant
   ncbitaxon:      []                        # organism, e.g. NCBITaxon:9606
+  chebi:          []                        # chemical entity the model is about, e.g. CHEBI:25903

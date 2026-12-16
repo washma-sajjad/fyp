@@ -25,6 +25,22 @@ M009_macrel/
    Fix flagged `/content/` paths → relative paths. Split into `train.py` / `predict.py`
    with `--input/--output` args (argparse).
 3. **Dockerfiles:** copy `docker/` templates into the model folder, fill `<...>`.
+   Also add a `.dockerignore` so local data, outputs and the notebook never enter the
+   build context (M003 and M009 have working examples):
+   ```
+   data/
+   out/
+   weights/*.<ext>
+   src/*.ipynb
+   __pycache__/
+   ```
+   **Weights too large to commit:** don't commit the binary and don't leave it
+   unrecorded. Add `weights/.gitignore` ignoring the binary extensions, plus a
+   version-controlled `weights/SHA256SUMS` listing each artifact's checksum, so the
+   file a Dockerfile downloads can be verified by anyone reviewing the repo without
+   the binary being in git history. M003 is the reference for this pattern.
+   A model whose weights are only ever downloaded at build time (and already checked
+   with `sha256sum -c` inside the Dockerfile, as M009 does) needs no `SHA256SUMS`.
 4. **Test locally** (Docker Desktop or GitHub Codespaces — Colab can't run Docker):
    ```
    docker build -f Dockerfile.predict -t m009-predict .
@@ -35,6 +51,11 @@ M009_macrel/
    confirm it starts and runs an epoch/fold if full training is too heavy — say so in README.
 5. **Metadata:** fill `metadata.yaml` (IDs from https://www.ebi.ac.uk/ols4), then
    `python tools/make_metadata.py metadata.yaml`
+   Supported prefixes: `EDAM`, `GO`, `NCIT`, `UBERON`, `CL`, `NCBITaxon`, `CHEBI`.
+   Anything else is rejected rather than silently written, so if the right term lives
+   in another ontology, say so in the README findings instead of forcing a near-miss.
+   `pip install pyyaml` fails on a Homebrew Python ("externally managed"); use a venv:
+   `python3 -m venv .venv && .venv/bin/pip install pyyaml && .venv/bin/python tools/make_metadata.py metadata.yaml`
 6. **Submit** at https://www.biomodels.org (the old ebi.ac.uk instance is read-only),
    with Dr. Sheriff: upload code, weights, Dockerfiles (not images), metrics,
    figures, metadata. Human sign-off = checkpoint 3.
