@@ -1,0 +1,44 @@
+# M009 Macrel — FAIReR step 6a: rebuild the environment and RETRAIN (Path A)
+#
+# Build:  docker build -f Dockerfile.train -t m009-train .
+# Run:    docker run --rm -v "$PWD/out/train/weights:/model/weights" \
+#                       -v "$PWD/out/train/results:/model/results" m009-train
+#
+# Trains a 101-tree Random Forest (seed 12345, oob_score=True) on the authors' pooled
+# training set and evaluates on the Xiao et al. (2013) benchmark using the authors'
+# OOB-substitution rule. Runtime ~3 min on a laptop CPU.
+#
+# DATA PROVENANCE: the benchmark test set is NOT distributed as a ready FASTA by the
+# authors — train/README.md says it must be extracted by hand from two PDF supplements
+# of a third party's paper (Xiao et al. 2013). The copies used here are pre-extracted
+# files left in the authors' own macrel2020benchmark repo under homology_effects/old_files/.
+# Row counts match the paper exactly (3,268/165,138 and 920/920). That repo carries NO
+# licence file, so the data is downloaded at build time and never redistributed here.
+# See README findings 3 and 5.
+
+FROM python:3.13-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /model
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+ARG BENCHMARK_COMMIT=8af911517a16907ab930023c37ca54ddbc8b6ca6
+ARG BENCHMARK_BASE=https://raw.githubusercontent.com/BigDataBiology/macrel2020benchmark
+RUN mkdir -p data \
+    && curl -fsSL -o data/AMP.train.faa.gz \
+        ${BENCHMARK_BASE}/${BENCHMARK_COMMIT}/homology_effects/old_files/AMP.train.faa.gz \
+    && curl -fsSL -o data/AMP.test.faa.gz \
+        ${BENCHMARK_BASE}/${BENCHMARK_COMMIT}/homology_effects/old_files/AMP.test.faa.gz \
+    && echo "8a233b532417d1b4fb1a5f99ca269dca15ba841592e88de6719d7783aa359da3  data/AMP.train.faa.gz" | sha256sum -c - \
+    && echo "5ef4d00a679274e2a82de70e5dd56a51626ff0f5f1b6161f72bace04aa89c6ab  data/AMP.test.faa.gz" | sha256sum -c -
+
+COPY src/ src/
+
+ENV PYTHONHASHSEED=12345
+
+CMD ["python", "src/train.py", "--train", "data/AMP.train.faa.gz", \
+     "--test", "data/AMP.test.faa.gz", "--out", "weights", "--results", "results"]

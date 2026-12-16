@@ -1,0 +1,38 @@
+# M009 Macrel — FAIReR step 6b: LOAD the shipped ONNX model and PREDICT
+#
+# Build:  docker build -f Dockerfile.predict -t m009-predict .
+# Test:   docker run --rm -v "$PWD/out:/out" m009-predict
+#         -> 8 peptides scored, matches examples/expected_output.csv
+# Own sequences (FASTA of peptides):
+#   docker run --rm -v "$PWD/my_seqs:/in" -v "$PWD/out:/out" m009-predict \
+#       --model weights/AMP.onnx.gz --input /in --output /out/predictions.csv
+#
+# Scope: starts from peptide sequences. The upstream contig/read steps of the full
+# macrel pipeline (Pyrodigal gene prediction, read assembly, abundance mapping) are
+# the authors' own CLI and are not repackaged here.
+
+FROM python:3.13-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /model
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Authors' shipped model, pinned to a commit + checksum.
+# NOTE: this ONNX file was first committed 2024-09-23 ("ENH Switch to ONNX for model
+# storage") and last changed 2025-06-19 — it post-dates the 2020 paper. See README finding 2.
+ARG MACREL_COMMIT=d2b35eb0e8aa9f57027408b6b72722a9e36f6d5e
+RUN mkdir -p weights && curl -fsSL -o weights/AMP.onnx.gz \
+        https://raw.githubusercontent.com/BigDataBiology/macrel/${MACREL_COMMIT}/macrel/data/models/AMP.onnx.gz \
+    && echo "0a674ef6f774c26e6d2f80d550df3fc54973ae05bfeee1b9dfd905e027a4a388  weights/AMP.onnx.gz" | sha256sum -c -
+
+COPY src/ src/
+COPY examples/ examples/
+
+ENTRYPOINT ["python", "src/predict.py"]
+CMD ["--model", "weights/AMP.onnx.gz", \
+     "--input", "examples/pep8.faa", \
+     "--output", "/out/predictions.csv"]
