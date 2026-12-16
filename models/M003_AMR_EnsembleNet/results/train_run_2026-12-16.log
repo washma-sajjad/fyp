@@ -1,0 +1,8 @@
+nohup: ignoring input
+[CIP] data: 809 samples x 60936 SNP columns
+[CIP] train=647 test=162 resistant=366/809
+Epoch 1/150
+21/21 - 367s - 17s/step - accuracy: 0.5487 - auc: 0.5859 - loss: 1.3413 - precision: 0.5015 - recall: 0.5734 - val_accuracy: 0.5494 - val_auc: 0.5000 - val_loss: 1.1781 - val_precision: 0.0000e+00 - val_recall: 0.0000e+00 - learning_rate: 0.0010
+Epoch 2/150
+21/21 - 361s - 17s/step - accuracy: 0.6383 - auc: 0.6967 - loss: 1.1538 - precision: 0.5961 - recall: 0.6246 - val_accuracy: 0.4568 - val_auc: 0.5605 - val_loss: 1.1773 - val_precision: 0.4522 - val_recall: 0.9726 - learning_rate: 0.0010
+Epoch 3/150
