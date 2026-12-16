@@ -1,0 +1,10 @@
+# The benchmark data and the shipped model are downloaded inside the Dockerfiles
+# from their original sources and verified by checksum; a local copy must never
+# be baked into an image. Keeps the build context small and the image clean.
+data/
+out/
+weights/*.onnx.gz
+weights/*.joblib
+src/*.ipynb
+__pycache__/
+.DS_Store

@@ -21,6 +21,7 @@ PREFIX_URI = {
     "UBERON": lambda l: f"{OBO}UBERON_{l}",
     "CL": lambda l: f"{OBO}CL_{l}",
     "NCBITaxon": lambda l: f"{OBO}NCBITaxon_{l}",
+    "CHEBI": lambda l: f"{OBO}CHEBI_{l}",
 }
 QUALIFIER = {            # annotation field -> BioModels qualifier
     "edam_topic": "bqbiol:hasProperty",
@@ -32,8 +33,9 @@ QUALIFIER = {            # annotation field -> BioModels qualifier
     "uberon": "bqbiol:occursIn",
     "cl": "bqbiol:occursIn",
     "ncbitaxon": "bqbiol:hasTaxon",
+    "chebi": "bqbiol:hasProperty",   # chemical entity the model is about, e.g. CHEBI:25903
 }
-CURIE_RE = re.compile(r"^(EDAM|GO|NCIT|UBERON|CL|NCBITaxon):([A-Za-z_]*\d+|C\d+)$")
+CURIE_RE = re.compile(r"^(EDAM|GO|NCIT|UBERON|CL|NCBITaxon|CHEBI):([A-Za-z_]*\d+|C\d+)$")
 
 
 def find_placeholders(obj, path=""):
@@ -54,7 +56,8 @@ def esc(s):
 def curie_to_uri(c):
     m = CURIE_RE.match(c.strip())
     if not m:
-        raise ValueError(f"bad CURIE: {c!r} (expected e.g. EDAM:topic_0121, GO:0008150, NCBITaxon:9606)")
+        raise ValueError(f"bad CURIE: {c!r} (expected e.g. EDAM:topic_0121, GO:0008150, "
+                         f"NCBITaxon:9606, CHEBI:25903)")
     return PREFIX_URI[m.group(1)](m.group(2))
 
 
