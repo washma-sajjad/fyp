@@ -89,11 +89,28 @@ of Table 1. See finding 2.
    resolved and verified locally on 2026-12-15, not the versions that produced the notebook's
    numbers. Future models should run the freeze cell before the session is lost.
 
-5. **Path A is not bit-stable across scikit-learn versions.** Identical code, data and seed give
-   accuracy 0.9348 / MCC 0.8766 in the Colab run and 0.9337 / 0.8746 in this pinned Docker run —
-   a handful of sequences classified differently. Hypothesis: a change in Random Forest tie-breaking
-   or node-splitting between the unrecorded Colab scikit-learn and the pinned 1.10.0. Both runs sit
-   ~1.5 accuracy points below published, so this drift does not explain the gap to Table 1.
+5. **Path A is not bit-stable, and the gap to Table 1 is not the feature code — tested, not assumed.**
+   Identical code, data and seed give accuracy 0.9348 / MCC 0.8766 in the Colab run and 0.9337 /
+   0.8746 in this pinned Docker run, a handful of sequences classified differently, most likely from
+   a scikit-learn change in Random Forest tie-breaking or node-splitting. Both sit ~1.6 accuracy
+   points below published, so the obvious next suspect was the **feature** implementation (see
+   finding 8): the paper's features came out of R, today's come out of Python. We tested it rather
+   than asserting it. Rebuilding the 2020 stack (Debian R, `Peptides` 2.4.6, `rpy2` 3.5.16,
+   Python 3.9, `macrel==0.6.1`) and comparing all 22 features over the 1,840 benchmark sequences:
+
+   | Feature | Max abs. difference | Sequences affected |
+   |---|---|---|
+   | `pI` | 8.4e-05 | 1,840 (all) |
+   | `instaindex` | 3.4e-02 | 273 |
+   | the other 20 | 0 | 0 |
+
+   Re-running Path A on those 2020 R-computed features under the **same** scikit-learn 1.10.0 gives
+   **accuracy 0.9326 / MCC 0.8727**, against 0.9337 / 0.8746 from the Python features — a move of
+   0.001, and in the wrong direction. **The feature reimplementation is not the cause.** The gap to
+   Table 1 is therefore not attributable to the features, the seed, or the scikit-learn version, and
+   remains unexplained. Remaining untested hypothesis: `train-models.py` may have been modified when
+   the model was re-exported to ONNX in 2024 (finding 3), so the published number may come from code
+   that is no longer in the repository.
 
 6. **The benchmark data is not distributed as a usable file, and carries no licence.** The authors'
    `train/README.md` says the test set must be hand-extracted from two PDF supplements of a *third
@@ -107,6 +124,25 @@ of Table 1. See finding 2.
    ("peptide antibiotic") is the natural term for what this model predicts, but the generator's
    prefix table has no CHEBI entry, so the annotation is omitted rather than guessed. Worth adding
    to the kit before submission.
+
+8. **The published pipeline needed R; the current one does not — and nothing says so.** In
+   `macrel 0.6.1`, the version contemporaneous with the paper, `AMP_features.py` opens with
+   `import rpy2` and computes 7 of the 22 features by calling R's `Peptides` package:
+
+   ```r
+   ch <- charge(seq=seq, pH=7, pKscale="EMBOSS");  pI <- pI(seq=seq, pKscale="EMBOSS")
+   aIndex <- aIndex(seq=seq);  instaIndex <- instaIndex(seq=seq);  boman <- boman(seq=seq)
+   hydrophobicity <- hydrophobicity(seq=seq, scale="Eisenberg")
+   hmoment <- hmoment(seq=seq, angle=100, window=11)
+   ```
+
+   Current macrel reimplements all seven in pure Python, and the reimplementation is faithful — 20 of
+   22 features match bit-for-bit (finding 5). The trap is that **a curator installing today's macrel
+   is not running the paper's feature code**, even though the numbers agree closely enough to look
+   like they are. Anyone claiming to have reproduced the 2020 feature pipeline must pin the macrel
+   major version and provide an R environment; `pip install macrel` does not do it. Credit where due:
+   a cross-language reimplementation agreeing to the bit on 20 of 22 features is unusually careful
+   work, and finding this out required building the 2020 stack, not reading the changelog.
 
 ## Scope
 

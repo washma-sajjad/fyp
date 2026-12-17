@@ -48,6 +48,22 @@
     "MCC": 0.9753
   },
 
+  "path_A_2020_r_features": {
+    "_what": "Path A re-run on features computed by macrel 0.6.1 (2020), which calls R's Peptides package via rpy2, under the SAME scikit-learn 1.10.0 so the feature implementation is the only variable. Tests whether the R-to-Python feature reimplementation explains the gap to Table 1.",
+    "_verdict": "hypothesis ruled out: 0.001 move, in the wrong direction",
+    "_stack": "Debian R + Peptides 2.4.6 + rpy2 3.5.16 + Python 3.9 + macrel 0.6.1",
+    "_feature_diff_vs_1_6_1": {
+      "identical_features": 20,
+      "pI": {"max_abs_diff": 8.433e-05, "rows_differing": 1840},
+      "instaindex": {"max_abs_diff": 3.429e-02, "rows_differing": 273}
+    },
+    "Accuracy": 0.9326086956521739,
+    "Sensitivity": 0.8673913043478261,
+    "Specificity": 0.9978260869565218,
+    "Precision": 0.9975031210986267,
+    "MCC": 0.8727480616670526
+  },
+
   "example_check": {
     "_what": "examples/pep8.faa scored by Path B, cross-checked against the authors' own `macrel peptides` CLI in the same container.",
     "cli_agreement": "exact to printed precision (Query0 0.673, Query4 0.574, Query5 0.604)"
